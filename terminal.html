@@ -1,0 +1,39 @@
+<!doctype html><meta charset="utf-8"><style>
+  body{margin:0;background:#0c0c0c;padding:20px;font:15px/1.45 "DejaVu Sans Mono","Noto Sans Mono CJK TC",monospace;color:#d4d4d4}
+  .bar{background:#2d2d2d;color:#aaa;padding:8px 14px;border-radius:8px 8px 0 0;font-family:sans-serif;font-size:13px}
+  pre{margin:0;background:#1e1e1e;padding:18px;border-radius:0 0 8px 8px;white-space:pre-wrap}
+  .cmd{color:#4fc1ff}.ok{color:#4ec9b0;font-weight:bold}
+  </style><div class="bar">runner@github-actions: ~ (kind cluster: gitops-demo)</div><pre><span class="cmd">$ kubectl -n argocd get applications</span>
+NAME           SYNC STATUS   HEALTH STATUS
+hello-gitops   <span class="ok">Synced</span>        <span class="ok">Healthy</span>
+
+<span class="cmd">$ kubectl -n hello-gitops get deploy,rs,pod,svc,cm</span>
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/hello-gitops   2/2     2            2           4s
+
+NAME                                      DESIRED   CURRENT   READY   AGE
+replicaset.apps/hello-gitops-596999d457   2         2         2       4s
+
+NAME                                READY   STATUS    RESTARTS   AGE
+pod/hello-gitops-596999d457-4tzkj   1/1     <span class="ok">Running</span>   0          4s
+pod/hello-gitops-596999d457-6gtvj   1/1     <span class="ok">Running</span>   0          4s
+
+NAME                   TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+service/hello-gitops   ClusterIP   10.96.6.141   &lt;none&gt;        80/TCP    4s
+
+NAME                          DATA   AGE
+configmap/hello-gitops-html   1      4s
+configmap/kube-root-ca.crt    1      4s
+
+# --- 自我修復（selfHeal）測試 ---
+<span class="cmd">$ kubectl -n hello-gitops delete deployment hello-gitops   # 模擬有人手動刪掉</span>
+deployment.apps "hello-gitops" deleted from hello-gitops namespace
+# Argo CD 在 2 秒內依 Git 內容自動重建 Deployment
+
+<span class="cmd">$ kubectl -n hello-gitops get deploy</span>
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+hello-gitops   2/2     2            2           2s
+
+<span class="cmd">$ kubectl -n argocd get application hello-gitops -o jsonpath='{sync} {health} {revision}'</span>
+<span class="ok">Synced</span> <span class="ok">Healthy</span> 4a61cecfed2bc1aa56cd06dbe0ccbd3678fbbef6
+</pre>

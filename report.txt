@@ -1,0 +1,33 @@
+$ kubectl -n argocd get applications
+NAME           SYNC STATUS   HEALTH STATUS
+hello-gitops   Synced        Healthy
+
+$ kubectl -n hello-gitops get deploy,rs,pod,svc,cm
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/hello-gitops   2/2     2            2           4s
+
+NAME                                      DESIRED   CURRENT   READY   AGE
+replicaset.apps/hello-gitops-596999d457   2         2         2       4s
+
+NAME                                READY   STATUS    RESTARTS   AGE
+pod/hello-gitops-596999d457-4tzkj   1/1     Running   0          4s
+pod/hello-gitops-596999d457-6gtvj   1/1     Running   0          4s
+
+NAME                   TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+service/hello-gitops   ClusterIP   10.96.6.141   <none>        80/TCP    4s
+
+NAME                          DATA   AGE
+configmap/hello-gitops-html   1      4s
+configmap/kube-root-ca.crt    1      4s
+
+# --- 自我修復（selfHeal）測試 ---
+$ kubectl -n hello-gitops delete deployment hello-gitops   # 模擬有人手動刪掉
+deployment.apps "hello-gitops" deleted from hello-gitops namespace
+# Argo CD 在 2 秒內依 Git 內容自動重建 Deployment
+
+$ kubectl -n hello-gitops get deploy
+NAME           READY   UP-TO-DATE   AVAILABLE   AGE
+hello-gitops   2/2     2            2           2s
+
+$ kubectl -n argocd get application hello-gitops -o jsonpath='{sync} {health} {revision}'
+Synced Healthy 4a61cecfed2bc1aa56cd06dbe0ccbd3678fbbef6
